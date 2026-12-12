@@ -140,7 +140,7 @@ namespace Reflect
 		file << "\t\tstatic inline constexpr auto Properties = std::make_tuple(\n";
 		for (const auto& p : reflectData.Members)
 		{
-			file << "\t\t\tmake_static_field<" << p.Type << ">(\"" << p.Name << "\", " << qualifiedContainerType << "::__OFFSETOF__" << p.Name << "(), std::make_tuple(";
+			file << "\t\t\tmake_static_field<" << p.Type << ">(\"" << p.Name << "\", offsetof(" << qualifiedContainerType << ", " << p.Name << "), std::make_tuple(";
 			for (const auto& f : p.ContainerProps)
 			{
 				file << "\"" << f << "\"";
@@ -268,7 +268,7 @@ namespace Reflect
 		WRITE_PRIVATE();
 		for (const auto& member : data.Members)
 		{
-			file << "\tstatic constexpr int __OFFSETOF__" + member.Name + "() { return offsetof(" + data.Name + ", " + member.Name + "); }; \\\n";
+			file << "\tstatic int __OFFSETOF__" + member.Name + "() { return offsetof(" + data.Name + ", " + member.Name + "); }; \\\n";
 		}
 		WRITE_CLOSE();
 	}
