@@ -3,5 +3,20 @@ if(NOT TARGET Reflect::Reflect)
 
     get_target_property(REFLECT_EXE Reflect::ReflectEXE LOCATION)
 
+    # The WASM ReflectEXE is a .js file that has to be run through Node.
+    # We want to use emsdk's node because CMAKE_CROSSCOMPILING_EMULATOR defaults to the system one, which may be too old for -m64.
+    if(EMSCRIPTEN)
+        execute_process(
+            COMMAND "${EMSCRIPTEN_ROOT_PATH}/em-config" NODE_JS
+            OUTPUT_VARIABLE REFLECT_NODE_JS
+            COMMAND_ERROR_IS_FATAL ANY
+        )
+        # Prints a Python list, eg: ['/home/me/emsdk/node/24.19.0_64bit/bin/node']
+        if(NOT REFLECT_NODE_JS MATCHES "'([^']+)'")
+            message(FATAL_ERROR "Reflect: couldn't parse NODE_JS from em-config: ${REFLECT_NODE_JS}")
+        endif()
+        set(REFLECT_EXE "${CMAKE_MATCH_1}" "${REFLECT_EXE}")
+    endif()
+
     set(REFLECT_DLL_INTERFACE "$<TARGET_PROPERTY:Reflect::ReflectDLL,INTERFACE_INCLUDE_DIRECTORIES>")
 endif()

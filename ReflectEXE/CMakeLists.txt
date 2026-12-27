@@ -13,6 +13,14 @@ target_include_directories(ReflectEXE
 target_compile_definitions(ReflectEXE PRIVATE -DPLATFORM_WINDOWS -DREFLECT_EXE)
 target_link_libraries(ReflectEXE Reflect)
 
+if (EMSCRIPTEN)
+    target_link_options(ReflectEXE PRIVATE
+        -sNODERAWFS=1
+        -sSINGLE_FILE=1
+        -sALLOW_MEMORY_GROWTH=1
+    )
+endif()
+
 install(TARGETS ReflectEXE
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/$<CONFIG>
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}/$<CONFIG>

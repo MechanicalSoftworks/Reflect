@@ -524,6 +524,9 @@ namespace Reflect
 			template <typename T>
 			struct TypeNameImpl<T*>                                         { static constexpr inline auto value = TypeNameImpl<T>::value + "*"; };
 
+			template <typename T>
+			struct TypeNameImpl<T&>                                         { static constexpr inline auto value = TypeNameImpl<T>::value + "&"; };
+
 			template<typename TTuple>
 			struct CallableSignatureStringBuilder;
 
