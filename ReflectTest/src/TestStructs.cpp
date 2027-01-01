@@ -14,3 +14,7 @@ void Player::PrintHelloWorld()
 {
 	printf("Hello World!\n");
 }
+
+REFLECT_DEFINITIONS(S);
+REFLECT_DEFINITIONS(Actor);
+REFLECT_DEFINITIONS(Player);

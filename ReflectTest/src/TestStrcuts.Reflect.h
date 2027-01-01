@@ -5,12 +5,12 @@
 #include "Core/Util.h"
 #include <cstring>
 
-#ifdef C__mechsrc_terapixel_Dev_ThirdParty_Reflect_ReflectTest_src_TestStrcuts_h_reflect_h
-#error "C__mechsrc_terapixel_Dev_ThirdParty_Reflect_ReflectTest_src_TestStrcuts_h_reflect.h already included, missing 'pragma once' in TestStrcuts.h"
-#endif //C__mechsrc_terapixel_Dev_ThirdParty_Reflect_ReflectTest_src_TestStrcuts_h_reflect_h
-#define C__mechsrc_terapixel_Dev_ThirdParty_Reflect_ReflectTest_src_TestStrcuts_h_reflect_h
+#ifdef __TestStrcuts_h_reflect_reflect_h
+#error "__TestStrcuts_h_reflect_reflect.h already included, missing 'pragma once' in TestStrcuts.h"
+#endif //__TestStrcuts_h_reflect_reflect_h
+#define __TestStrcuts_h_reflect_reflect_h
 
-#define _TestStrcuts_Source_h_28_STATIC_ENUM \
+#define __TestStrcuts_h_reflect_Source_h_28_STATIC_ENUM \
 public:\
 	using ThisClass = E;\
 	using SuperClass = Reflect::IEnum;\
@@ -34,7 +34,7 @@ public:\
 
 
 
-#define _TestStrcuts_Source_h_28_OPERATORS \
+#define __TestStrcuts_h_reflect_Source_h_28_OPERATORS \
 public:\
 	constexpr operator Values() const { return Values(Value); }\
 	explicit operator bool() const = delete;\
@@ -45,7 +45,7 @@ public:\
 	constexpr auto& operator|=(const E& rhs) { Value = (Values)(Value | rhs.Value); return *this; }\
 
 
-#define _TestStrcuts_Source_h_28_VALUES \
+#define __TestStrcuts_h_reflect_Source_h_28_VALUES \
 public:\
 	static constexpr std::array<std::pair<std::string_view, Values>, 4> Names{\
 		std::pair{ "Value1", Values(0) },\
@@ -55,12 +55,12 @@ public:\
 	};\
 
 
-#define _TestStrcuts_Source_h_28_MEMBERS \
+#define __TestStrcuts_h_reflect_Source_h_28_MEMBERS \
 protected:\
 	Values Value = (Values)0;\
 
 
-#define _TestStrcuts_Source_h_28_METHODS \
+#define __TestStrcuts_h_reflect_Source_h_28_METHODS \
 public:\
 	static auto ToString(E v) { return StaticEnum.ToString(v); }\
 	auto ToString() const { return StaticEnum.ToString(Value); }\
@@ -92,21 +92,21 @@ public:\
 	void	store(ValueType v)		{ Value = (Values)v; }\
 
 
-#define _TestStrcuts_Source_h_28_GENERATED_BODY \
-_TestStrcuts_Source_h_28_STATIC_ENUM \
-_TestStrcuts_Source_h_28_OPERATORS \
-_TestStrcuts_Source_h_28_VALUES \
-_TestStrcuts_Source_h_28_MEMBERS \
-_TestStrcuts_Source_h_28_METHODS \
+#define __TestStrcuts_h_reflect_Source_h_28_GENERATED_BODY \
+__TestStrcuts_h_reflect_Source_h_28_STATIC_ENUM \
+__TestStrcuts_h_reflect_Source_h_28_OPERATORS \
+__TestStrcuts_h_reflect_Source_h_28_VALUES \
+__TestStrcuts_h_reflect_Source_h_28_MEMBERS \
+__TestStrcuts_h_reflect_Source_h_28_METHODS \
 
 
-#define _TestStrcuts_Source_h_38_PROPERTIES_OFFSET \
+#define __TestStrcuts_h_reflect_Source_h_38_PROPERTIES_OFFSET \
 private:\
-	static constexpr int __OFFSETOF__Friends() { return offsetof(S, Friends); }; \
-	static constexpr int __OFFSETOF__TimeOnline() { return offsetof(S, TimeOnline); }; \
+	static int __OFFSETOF__Friends() { return offsetof(S, Friends); }; \
+	static int __OFFSETOF__TimeOnline() { return offsetof(S, TimeOnline); }; \
 
 
-#define _TestStrcuts_Source_h_38_STATIC_CLASS \
+#define __TestStrcuts_h_reflect_Source_h_38_STATIC_CLASS \
 public:\
 	using ThisClass = S;\
 	using SuperClass = Reflect::IReflect;\
@@ -129,33 +129,42 @@ private:\
 	const Reflect::LinkClass& GetLinkClass() const override { return Linker; }\
 
 
-#define _TestStrcuts_Source_h_38_PROPERTIES \
+#define __TestStrcuts_h_reflect_Source_h_38_PROPERTIES \
 public:\
-	static constexpr const char* nameof_Friends = "Friends";\
-	static constexpr const char* nameof_TimeOnline = "TimeOnline";\
+	static inline constexpr const char* nameof_Friends = "Friends";\
+	static inline constexpr const char* nameof_TimeOnline = "TimeOnline";\
 private:\
 
 
-#define _TestStrcuts_Source_h_38_FUNCTION_DECLARE \
+#define __TestStrcuts_h_reflect_Source_h_38_FUNCTION_DECLARE \
 public:\
-	void Serialise(Reflect::ISerialiser &s) const override { DispatchWriteElement(s, *this); }\
-	void Unserialise(Reflect::IUnserialiser& u) override    { DispatchReadElement(u, *this); }\
+	std::size_t GetHashCode() const override;\
+	void Serialise(Reflect::ISerialiser &s) const override;\
+	void Unserialise(Reflect::IUnserialiser& u) override;\
 private:\
 
 
-#define _TestStrcuts_Source_h_38_GENERATED_BODY \
-_TestStrcuts_Source_h_38_PROPERTIES_OFFSET \
-_TestStrcuts_Source_h_38_PROPERTIES \
-_TestStrcuts_Source_h_38_FUNCTION_DECLARE \
-_TestStrcuts_Source_h_38_STATIC_CLASS \
+// Undefined reference to S's vtable, Serialise, Unserialise or GetHashCode?
+// Add this to a source file: REFLECT_DEFINITIONS(S);
+#define REFLECT_DEFINITIONS_S \
+	std::size_t S::GetHashCode() const { return std::hash<ThisClass>{}(*this); }\
+	void S::Serialise(Reflect::ISerialiser &s) const { DispatchWriteElement(s, *this); }\
+	void S::Unserialise(Reflect::IUnserialiser& u)   { DispatchReadElement(u, *this); }\
 
 
-#define _TestStrcuts_Source_h_58_PROPERTIES_OFFSET \
+#define __TestStrcuts_h_reflect_Source_h_38_GENERATED_BODY \
+__TestStrcuts_h_reflect_Source_h_38_PROPERTIES_OFFSET \
+__TestStrcuts_h_reflect_Source_h_38_PROPERTIES \
+__TestStrcuts_h_reflect_Source_h_38_FUNCTION_DECLARE \
+__TestStrcuts_h_reflect_Source_h_38_STATIC_CLASS \
+
+
+#define __TestStrcuts_h_reflect_Source_h_58_PROPERTIES_OFFSET \
 private:\
-	static constexpr int __OFFSETOF__Property() { return offsetof(TemplatedClass, Property); }; \
+	static int __OFFSETOF__Property() { return offsetof(TemplatedClass, Property); }; \
 
 
-#define _TestStrcuts_Source_h_58_STATIC_CLASS \
+#define __TestStrcuts_h_reflect_Source_h_58_STATIC_CLASS \
 public:\
 	using ThisClass = TemplatedClass;\
 	using SuperClass = Reflect::IReflect;\
@@ -177,31 +186,34 @@ private:\
 	const Reflect::LinkClass& GetLinkClass() const override { return Linker; }\
 
 
-#define _TestStrcuts_Source_h_58_PROPERTIES \
+#define __TestStrcuts_h_reflect_Source_h_58_PROPERTIES \
 public:\
-	static constexpr const char* nameof_Property = "Property";\
+	static inline constexpr const char* nameof_Property = "Property";\
 private:\
 
 
-#define _TestStrcuts_Source_h_58_FUNCTION_DECLARE \
+#define __TestStrcuts_h_reflect_Source_h_58_FUNCTION_DECLARE \
 public:\
+	std::size_t GetHashCode() const override { return std::hash<ThisClass>{}(*this); }\
 	void Serialise(Reflect::ISerialiser &s) const override { DispatchWriteElement(s, *this); }\
-	void Unserialise(Reflect::IUnserialiser& u) override    { DispatchReadElement(u, *this); }\
+	void Unserialise(Reflect::IUnserialiser& u) override   { DispatchReadElement(u, *this); }\
 private:\
 
 
-#define _TestStrcuts_Source_h_58_GENERATED_BODY \
-_TestStrcuts_Source_h_58_PROPERTIES_OFFSET \
-_TestStrcuts_Source_h_58_PROPERTIES \
-_TestStrcuts_Source_h_58_FUNCTION_DECLARE \
-_TestStrcuts_Source_h_58_STATIC_CLASS \
+#define REFLECT_DEFINITIONS_TemplatedClass static_assert(false, "TemplatedClass is a template, so it doesn't need REFLECT_DEFINITIONS");
+
+#define __TestStrcuts_h_reflect_Source_h_58_GENERATED_BODY \
+__TestStrcuts_h_reflect_Source_h_58_PROPERTIES_OFFSET \
+__TestStrcuts_h_reflect_Source_h_58_PROPERTIES \
+__TestStrcuts_h_reflect_Source_h_58_FUNCTION_DECLARE \
+__TestStrcuts_h_reflect_Source_h_58_STATIC_CLASS \
 
 
-#define _TestStrcuts_Source_h_70_PROPERTIES_OFFSET \
+#define __TestStrcuts_h_reflect_Source_h_70_PROPERTIES_OFFSET \
 private:\
 
 
-#define _TestStrcuts_Source_h_70_STATIC_CLASS \
+#define __TestStrcuts_h_reflect_Source_h_70_STATIC_CLASS \
 public:\
 	using ThisClass = Actor;\
 	using SuperClass = Reflect::IReflect;\
@@ -221,33 +233,42 @@ private:\
 	const Reflect::LinkClass& GetLinkClass() const override { return Linker; }\
 
 
-#define _TestStrcuts_Source_h_70_PROPERTIES \
+#define __TestStrcuts_h_reflect_Source_h_70_PROPERTIES \
 public:\
 private:\
 
 
-#define _TestStrcuts_Source_h_70_FUNCTION_DECLARE \
+#define __TestStrcuts_h_reflect_Source_h_70_FUNCTION_DECLARE \
 public:\
-	void Serialise(Reflect::ISerialiser &s) const override { DispatchWriteElement(s, *this); }\
-	void Unserialise(Reflect::IUnserialiser& u) override    { DispatchReadElement(u, *this); }\
+	std::size_t GetHashCode() const override;\
+	void Serialise(Reflect::ISerialiser &s) const override;\
+	void Unserialise(Reflect::IUnserialiser& u) override;\
 private:\
 
 
-#define _TestStrcuts_Source_h_70_GENERATED_BODY \
-_TestStrcuts_Source_h_70_PROPERTIES_OFFSET \
-_TestStrcuts_Source_h_70_PROPERTIES \
-_TestStrcuts_Source_h_70_FUNCTION_DECLARE \
-_TestStrcuts_Source_h_70_STATIC_CLASS \
+// Undefined reference to Actor's vtable, Serialise, Unserialise or GetHashCode?
+// Add this to a source file: REFLECT_DEFINITIONS(Actor);
+#define REFLECT_DEFINITIONS_Actor \
+	std::size_t Actor::GetHashCode() const { return std::hash<ThisClass>{}(*this); }\
+	void Actor::Serialise(Reflect::ISerialiser &s) const { DispatchWriteElement(s, *this); }\
+	void Actor::Unserialise(Reflect::IUnserialiser& u)   { DispatchReadElement(u, *this); }\
 
 
-#define _TestStrcuts_Source_h_84_PROPERTIES_OFFSET \
+#define __TestStrcuts_h_reflect_Source_h_70_GENERATED_BODY \
+__TestStrcuts_h_reflect_Source_h_70_PROPERTIES_OFFSET \
+__TestStrcuts_h_reflect_Source_h_70_PROPERTIES \
+__TestStrcuts_h_reflect_Source_h_70_FUNCTION_DECLARE \
+__TestStrcuts_h_reflect_Source_h_70_STATIC_CLASS \
+
+
+#define __TestStrcuts_h_reflect_Source_h_84_PROPERTIES_OFFSET \
 private:\
-	static constexpr int __OFFSETOF__Id() { return offsetof(Player, Id); }; \
-	static constexpr int __OFFSETOF__Friends() { return offsetof(Player, Friends); }; \
-	static constexpr int __OFFSETOF__TimeOnline() { return offsetof(Player, TimeOnline); }; \
+	static int __OFFSETOF__Id() { return offsetof(Player, Id); }; \
+	static int __OFFSETOF__Friends() { return offsetof(Player, Friends); }; \
+	static int __OFFSETOF__TimeOnline() { return offsetof(Player, TimeOnline); }; \
 
 
-#define _TestStrcuts_Source_h_84_STATIC_CLASS \
+#define __TestStrcuts_h_reflect_Source_h_84_STATIC_CLASS \
 public:\
 	using ThisClass = Player;\
 	using SuperClass = Actor;\
@@ -275,18 +296,19 @@ private:\
 	const Reflect::LinkClass& GetLinkClass() const override { return Linker; }\
 
 
-#define _TestStrcuts_Source_h_84_PROPERTIES \
+#define __TestStrcuts_h_reflect_Source_h_84_PROPERTIES \
 public:\
-	static constexpr const char* nameof_Id = "Id";\
-	static constexpr const char* nameof_Friends = "Friends";\
-	static constexpr const char* nameof_TimeOnline = "TimeOnline";\
+	static inline constexpr const char* nameof_Id = "Id";\
+	static inline constexpr const char* nameof_Friends = "Friends";\
+	static inline constexpr const char* nameof_TimeOnline = "TimeOnline";\
 private:\
 
 
-#define _TestStrcuts_Source_h_84_FUNCTION_DECLARE \
+#define __TestStrcuts_h_reflect_Source_h_84_FUNCTION_DECLARE \
 public:\
-	void Serialise(Reflect::ISerialiser &s) const override { DispatchWriteElement(s, *this); }\
-	void Unserialise(Reflect::IUnserialiser& u) override    { DispatchReadElement(u, *this); }\
+	std::size_t GetHashCode() const override;\
+	void Serialise(Reflect::ISerialiser &s) const override;\
+	void Unserialise(Reflect::IUnserialiser& u) override;\
 private:\
 	static Reflect::ReflectReturnCode __REFLECT_FUNC__GetOnlineFriendsCount(void* objectPtr, void* returnValuePtr, Reflect::FunctionPtrArgs& functionArgs)\
 	{\
@@ -309,12 +331,20 @@ private:\
 	}\
 
 
-#define _TestStrcuts_Source_h_84_GENERATED_BODY \
-_TestStrcuts_Source_h_84_PROPERTIES_OFFSET \
-_TestStrcuts_Source_h_84_PROPERTIES \
-_TestStrcuts_Source_h_84_FUNCTION_DECLARE \
-_TestStrcuts_Source_h_84_STATIC_CLASS \
+// Undefined reference to Player's vtable, Serialise, Unserialise or GetHashCode?
+// Add this to a source file: REFLECT_DEFINITIONS(Player);
+#define REFLECT_DEFINITIONS_Player \
+	std::size_t Player::GetHashCode() const { return std::hash<ThisClass>{}(*this); }\
+	void Player::Serialise(Reflect::ISerialiser &s) const { DispatchWriteElement(s, *this); }\
+	void Player::Unserialise(Reflect::IUnserialiser& u)   { DispatchReadElement(u, *this); }\
+
+
+#define __TestStrcuts_h_reflect_Source_h_84_GENERATED_BODY \
+__TestStrcuts_h_reflect_Source_h_84_PROPERTIES_OFFSET \
+__TestStrcuts_h_reflect_Source_h_84_PROPERTIES \
+__TestStrcuts_h_reflect_Source_h_84_FUNCTION_DECLARE \
+__TestStrcuts_h_reflect_Source_h_84_STATIC_CLASS \
 
 
 #undef CURRENT_FILE_ID
-#define CURRENT_FILE_ID _TestStrcuts_Source_h
+#define CURRENT_FILE_ID __TestStrcuts_h_reflect_Source_h

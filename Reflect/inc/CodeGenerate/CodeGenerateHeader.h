@@ -25,6 +25,7 @@ namespace Reflect
 		void WriteMemberProperties(const ReflectContainerData& data, std::ostream& file, const std::string& currentFileId, const CodeGenerateAddtionalOptions& addtionalOptions);
 		void WriteMemberPropertiesOffsets(const ReflectContainerData& data, std::ostream& file, const std::string& currentFileId, const CodeGenerateAddtionalOptions& addtionalOptions);
 		void WriteFunctions(const ReflectContainerData& data, std::ostream& file, const std::string& currentFileId, const CodeGenerateAddtionalOptions& addtionalOptions);
+		void WriteDefinitions(const ReflectContainerData& data, std::ostream& file);
 
 		std::string CreateMemberInitializerList(const ReflectContainerData& data);
 		std::string CreateFunctionInitializerList(const ReflectContainerData& data);

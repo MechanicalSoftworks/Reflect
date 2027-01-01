@@ -32,6 +32,14 @@ namespace Reflect
 #define WRITE_PROTECTED() file << "protected:\\\n"
 #define WRITE_PRIVATE() file << "private:\\\n"
 
+	// The serialisation and hashing methods are only declared in the class body.
+	// The user defines them in a source file of their choice, with REFLECT_DEFINITIONS.
+	// Templates can't do that, so they're defined in the class body.
+	static bool IsTemplate(const ReflectContainerData& data)
+	{
+		return data.TemplateArgNames.size() > 0;
+	}
+
 	void CodeGenerateHeader::GenerateHeader(const FileParsedData& data, std::ostream& file, const CodeGenerateAddtionalOptions& addtionalOptions)
 	{
 		REFLECT_PROFILE_FUNCTION();
@@ -170,6 +178,8 @@ namespace Reflect
 		WriteMemberProperties(reflectData, file, CurrentFileId, addtionalOptions);
 		WriteFunctions(reflectData, file, CurrentFileId, addtionalOptions);
 
+		WriteDefinitions(reflectData, file);
+
 		WRITE_CURRENT_FILE_ID(data) + "_" + std::to_string(reflectData.ReflectGenerateBodyLine) + "_GENERATED_BODY \\\n";
 		file << CurrentFileId + "_PROPERTIES_OFFSET \\\n";
 		file << CurrentFileId + "_PROPERTIES \\\n";
@@ -254,6 +264,13 @@ namespace Reflect
 					continue;
 				}
 				
+				if (!IsTemplate(data))
+				{
+					file << "\tstatic void __READ__" << member.Name << "(Reflect::IUnserialiser& u, void* field);\\\n";
+					file << "\tstatic void __WRITE__" << member.Name << "(Reflect::ISerialiser& s, const void* field);\\\n";
+					continue;
+				}
+
 				file << "\tstatic void __READ__" << member.Name << "(Reflect::IUnserialiser& u, void* field) { DispatchReadProperty(u, \"" << member.Name << "\", *reinterpret_cast<" << member.Type << "*>(field)); }\\\n";
 				file << "\tstatic void __WRITE__" << member.Name << "(Reflect::ISerialiser& s, const void* field) { DispatchWriteProperty(s, \"" << member.Name << "\", *(reinterpret_cast<const " << member.Type << "*>(field))); }\\\n";
 			}
@@ -309,9 +326,18 @@ namespace Reflect
 
 		file << "#define " + currentFileId + "_FUNCTION_DECLARE \\\n";
 		WRITE_PUBLIC();
+		if (!IsTemplate(data))
+		{
+			file << "\tstd::size_t GetHashCode() const override;\\\n";
+			file << "\tvoid Serialise(Reflect::ISerialiser &s) const override;\\\n";
+			file << "\tvoid Unserialise(Reflect::IUnserialiser& u) override;\\\n";
+		}
+		else
+		{
 			file << "\tstd::size_t GetHashCode() const override { return std::hash<ThisClass>{}(*this); }\\\n";
 			file << "\tvoid Serialise(Reflect::ISerialiser &s) const override { DispatchWriteElement(s, *this); }\\\n";
 			file << "\tvoid Unserialise(Reflect::IUnserialiser& u) override   { DispatchReadElement(u, *this); }\\\n";
+		}
 		WRITE_PRIVATE();
 		for (const auto& func : data.Functions)
 		{
@@ -335,6 +361,35 @@ namespace Reflect
 			file << "\t\treturn Reflect::ReflectReturnCode::SUCCESS;\\\n";
 			file << "\t}\\\n";
 		}
+		WRITE_CLOSE();
+	}
+
+	void CodeGenerateHeader::WriteDefinitions(const ReflectContainerData& data, std::ostream& file)
+	{
+		if (IsTemplate(data))
+		{
+			file << "#define REFLECT_DEFINITIONS_" << data.Name << " static_assert(false, \"" << data.Name << " is a template, so it doesn't need REFLECT_DEFINITIONS\");\n\n";
+			return;
+		}
+
+		file << "// Undefined reference to " << data.Name << "'s vtable, Serialise, Unserialise or GetHashCode?\n";
+		file << "// Add this to a source file: REFLECT_DEFINITIONS(" << data.Name << ");\n";
+		file << "#define REFLECT_DEFINITIONS_" << data.Name << " \\\n";
+		file << "\tstd::size_t " << data.Name << "::GetHashCode() const { return std::hash<ThisClass>{}(*this); }\\\n";
+		file << "\tvoid " << data.Name << "::Serialise(Reflect::ISerialiser &s) const { DispatchWriteElement(s, *this); }\\\n";
+		file << "\tvoid " << data.Name << "::Unserialise(Reflect::IUnserialiser& u)   { DispatchReadElement(u, *this); }\\\n";
+
+		for (const auto& member : data.Members)
+		{
+			if (!CodeGenerate::IsSerialised(member))
+			{
+				continue;
+			}
+
+			file << "\tvoid " << data.Name << "::__READ__" << member.Name << "(Reflect::IUnserialiser& u, void* field) { DispatchReadProperty(u, \"" << member.Name << "\", *reinterpret_cast<" << member.Type << "*>(field)); }\\\n";
+			file << "\tvoid " << data.Name << "::__WRITE__" << member.Name << "(Reflect::ISerialiser& s, const void* field) { DispatchWriteProperty(s, \"" << member.Name << "\", *(reinterpret_cast<const " << member.Type << "*>(field))); }\\\n";
+		}
+
 		WRITE_CLOSE();
 	}
 

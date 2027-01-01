@@ -5,23 +5,23 @@
 #include "Core/Util.h"
 #include "ReflectStatic.h"
 
-#ifdef C__mechsrc_terapixel_Dev_ThirdParty_Reflect_ReflectTest_src_TestStrcuts_h_reflect_static_h
-#error "C__mechsrc_terapixel_Dev_ThirdParty_Reflect_ReflectTest_src_TestStrcuts_h_reflect_static.h already included, missing 'pragma once' in TestStrcuts.h"
-#endif //C__mechsrc_terapixel_Dev_ThirdParty_Reflect_ReflectTest_src_TestStrcuts_h_reflect_static_h
-#define C__mechsrc_terapixel_Dev_ThirdParty_Reflect_ReflectTest_src_TestStrcuts_h_reflect_static_h
+#ifdef __TestStrcuts_h_reflect_reflect_static_h
+#error "__TestStrcuts_h_reflect_reflect_static.h already included, missing 'pragma once' in TestStrcuts.h"
+#endif //__TestStrcuts_h_reflect_reflect_static_h
+#define __TestStrcuts_h_reflect_reflect_static_h
 
 namespace Reflect {
 
 	template<> struct ReflectStatic<S> {
 		static inline constexpr auto Properties = std::make_tuple(
-			make_static_field<int>("Friends", S::__OFFSETOF__Friends(), std::make_tuple("EditorOnly", "Public")), 
-			make_static_field<int>("TimeOnline", S::__OFFSETOF__TimeOnline(), std::make_tuple("Public"))
+			make_static_field<int>("Friends", offsetof(S, Friends), std::make_tuple("EditorOnly", "Public")), 
+			make_static_field<int>("TimeOnline", offsetof(S, TimeOnline), std::make_tuple("Public"))
 		);
 	};
 
 	template<typename T> struct ReflectStatic<TemplatedClass<T>> {
 		static inline constexpr auto Properties = std::make_tuple(
-			make_static_field<T>("Property", TemplatedClass<T>::__OFFSETOF__Property(), std::make_tuple("EditorOnly", "Public"))
+			make_static_field<T>("Property", offsetof(TemplatedClass<T>, Property), std::make_tuple("EditorOnly", "Public"))
 		);
 	};
 
@@ -32,9 +32,9 @@ namespace Reflect {
 
 	template<> struct ReflectStatic<Player> {
 		static inline constexpr auto Properties = std::make_tuple(
-			make_static_field<std::string>("Id", Player::__OFFSETOF__Id(), std::make_tuple("EditorOnly", "Public")), 
-			make_static_field<int>("Friends", Player::__OFFSETOF__Friends(), std::make_tuple("EditorOnly", "Public")), 
-			make_static_field<int>("TimeOnline", Player::__OFFSETOF__TimeOnline(), std::make_tuple("Public"))
+			make_static_field<std::string>("Id", offsetof(Player, Id), std::make_tuple("EditorOnly", "Public")), 
+			make_static_field<int>("Friends", offsetof(Player, Friends), std::make_tuple("EditorOnly", "Public")), 
+			make_static_field<int>("TimeOnline", offsetof(Player, TimeOnline), std::make_tuple("Public"))
 		);
 	};
 
