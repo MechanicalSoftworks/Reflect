@@ -43,6 +43,50 @@ namespace Reflect
 		}
 	}
 
+	EnumConstant::EnumConstant(const char* name, int64_t value, const char* label, std::initializer_list<const char*> flags)
+		: Name(name)
+		, Value(value)
+		, DisplayLabel(label)
+		, Flags(flags.begin(), flags.end())
+	{}
+
+	Enum::Enum(std::string_view name, std::string_view value_type_name, std::initializer_list<const char*> strProperties, std::initializer_list<Reflect::EnumConstant> values, LoadFuncType load, StoreFuncType store)
+		: Name(name)
+		, ValueTypeName(value_type_name)
+		, Values(values)
+		, StrProperties(strProperties.begin(), strProperties.end())
+		, StringToConstant(BuildStringToConstant(Values))
+		, ValueToConstant(BuildValueToConstant(Values))
+		, Load(load)
+		, Store(store)
+	{}
+
+	Enum::~Enum() = default;
+
+	Enum::StringToConstantContainerType Enum::BuildStringToConstant(const ValuesContainerType& values)
+	{
+		StringToConstantContainerType lut;
+
+		for (auto it = values.cbegin(); it != values.cend(); ++it)
+		{
+			lut.try_emplace(it->Name, it);
+		}
+
+		return lut;
+	}
+
+	Enum::ValueToConstantContainerType Enum::BuildValueToConstant(const ValuesContainerType& values)
+	{
+		ValueToConstantContainerType lut;
+
+		for (auto it = values.cbegin(); it != values.cend(); ++it)
+		{
+			lut.try_emplace(it->Value, it);
+		}
+
+		return lut;
+	}
+
 	std::string_view Enum::ToString(ConstantType v) const
 	{
 		auto it = ValueToConstant.find(v);

@@ -32,12 +32,28 @@ namespace Reflect
 #define WRITE_PROTECTED() file << "protected:\\\n"
 #define WRITE_PRIVATE() file << "private:\\\n"
 
-	// The serialisation and hashing methods are only declared in the class body.
+	// The static class, serialisation and hashing methods are only declared in the class body.
 	// The user defines them in a source file of their choice, with REFLECT_DEFINITIONS.
 	// Templates can't do that, so they're defined in the class body.
 	static bool IsTemplate(const ReflectContainerData& data)
 	{
 		return data.TemplateArgNames.size() > 0;
+	}
+
+	void CodeGenerateHeader::WriteClassInitialiser(const ReflectContainerData& data, std::ostream& file)
+	{
+		const auto hasAllocator = !Util::ContainsProperty(data.ContainerProps, { "Abstract" });
+		const std::string_view allocatorParm = hasAllocator ? "" : "nullptr";
+
+		file << "Reflect::Class( \\\n"
+			<< "\t\tReflect::Util::GetTypeName<ThisClass>(), \\\n"
+			<< "\t\t" << (data.SuperName != "Reflect::IReflect" ? (std::string("&") + data.SuperName + "::StaticClass") : std::string("nullptr")) << ", \\\n"
+			<< "\t\tReflect::ClassAllocator::Create<" << data.Name << ">(" << allocatorParm << "), \\\n"
+			<< "\t\t" << CodeGenerate::GetMemberProps(data.ContainerProps) << ", \\\n"
+			<< CreateMemberInitializerList(data) << ", \\\n"
+			<< CreateFunctionInitializerList(data) << ", \\\n"
+			<< CreateInterfaceList(data) << " \\\n"
+			<< "\t); \\\n";
 	}
 
 	void CodeGenerateHeader::GenerateHeader(const FileParsedData& data, std::ostream& file, const CodeGenerateAddtionalOptions& addtionalOptions)
@@ -148,7 +164,7 @@ namespace Reflect
 		file << "\t\tstatic inline constexpr auto Properties = std::make_tuple(\n";
 		for (const auto& p : reflectData.Members)
 		{
-			file << "\t\t\tmake_static_field<" << p.Type << ">(\"" << p.Name << "\", offsetof(" << qualifiedContainerType << ", " << p.Name << "), std::make_tuple(";
+			file << "\t\t\tmake_static_field<" << p.Type << ">(\"" << p.Name << "\", offsetof(" << qualifiedContainerType << ", " << p.Name << "), std::array<const char*, " << p.ContainerProps.size() << ">{ ";
 			for (const auto& f : p.ContainerProps)
 			{
 				file << "\"" << f << "\"";
@@ -157,7 +173,7 @@ namespace Reflect
 					file << ", ";
 				}
 			}
-			file << ")";
+			file << " }";
 
 			file << ")";
 			if (&p != &reflectData.Members.back())
@@ -218,23 +234,20 @@ namespace Reflect
 			file << "\tusing SuperClass = " + data.SuperName + ";\\\n";
 		file << "\tfriend struct Reflect::ReflectStatic<" << data.Name << ">;\\\n";
 
-		const auto hasAllocator = !Util::ContainsProperty(data.ContainerProps, { "Abstract" });
-		const std::string_view allocatorParm = hasAllocator ? "" : "nullptr";
-
-		file << "\tstatic inline const Reflect::Class StaticClass = Reflect::Class( \\\n"
-			<< "\t\tReflect::Util::GetTypeName<ThisClass>(), \\\n"
-			<< "\t\t" << (data.SuperName != "Reflect::IReflect" ? (std::string("&") + data.SuperName + "::StaticClass") : std::string("nullptr")) << ", \\\n"
-			<< "\t\tReflect::ClassAllocator::Create<" << data.Name << ">(" << allocatorParm << "), \\\n"
-			<< "\t\t" << CodeGenerate::GetMemberProps(data.ContainerProps) << ", \\\n"
-			<< CreateMemberInitializerList(data) << ", \\\n"
-			<< CreateFunctionInitializerList(data) << ", \\\n"
-			<< CreateInterfaceList(data) << " \\\n"
-			<< "\t); \\\n";
+		if (IsTemplate(data))
+		{
+			file << "\tstatic inline const Reflect::Class StaticClass = ";
+			WriteClassInitialiser(data, file);
+		}
+		else
+		{
+			file << "\tstatic const Reflect::Class StaticClass;\\\n";
+		}
 
 		file << "\tconst Reflect::Class& GetClass() const override { return StaticClass; }\\\n";
 
 		WRITE_PRIVATE();
-		file << "\tstatic inline const Reflect::LinkClass Linker = StaticClass; \\\n";
+		file << "\tstatic " << (IsTemplate(data) ? "inline const Reflect::LinkClass Linker = StaticClass" : "const Reflect::LinkClass Linker") << "; \\\n";
 		file << "\tconst Reflect::LinkClass& GetLinkClass() const override { return Linker; }\\\n";
 
 		WRITE_CLOSE();
@@ -372,9 +385,15 @@ namespace Reflect
 			return;
 		}
 
-		file << "// Undefined reference to " << data.Name << "'s vtable, Serialise, Unserialise or GetHashCode?\n";
+		file << "// Undefined reference to " << data.Name << "'s vtable, StaticClass, Serialise, Unserialise or GetHashCode?\n";
 		file << "// Add this to a source file: REFLECT_DEFINITIONS(" << data.Name << ");\n";
 		file << "#define REFLECT_DEFINITIONS_" << data.Name << " \\\n";
+
+		// The linker registers the class, so it needs to be initialised after it.
+		file << "\tconst Reflect::Class " << data.Name << "::StaticClass = ";
+		WriteClassInitialiser(data, file);
+		file << "\tconst Reflect::LinkClass " << data.Name << "::Linker = StaticClass;\\\n";
+
 		file << "\tstd::size_t " << data.Name << "::GetHashCode() const { return std::hash<ThisClass>{}(*this); }\\\n";
 		file << "\tvoid " << data.Name << "::Serialise(Reflect::ISerialiser &s) const { DispatchWriteElement(s, *this); }\\\n";
 		file << "\tvoid " << data.Name << "::Unserialise(Reflect::IUnserialiser& u)   { DispatchReadElement(u, *this); }\\\n";

@@ -14,14 +14,14 @@ namespace Reflect {
 
 	template<> struct ReflectStatic<S> {
 		static inline constexpr auto Properties = std::make_tuple(
-			make_static_field<int>("Friends", offsetof(S, Friends), std::make_tuple("EditorOnly", "Public")), 
-			make_static_field<int>("TimeOnline", offsetof(S, TimeOnline), std::make_tuple("Public"))
+			make_static_field<int>("Friends", offsetof(S, Friends), std::array<const char*, 2>{ "EditorOnly", "Public" }), 
+			make_static_field<int>("TimeOnline", offsetof(S, TimeOnline), std::array<const char*, 1>{ "Public" })
 		);
 	};
 
 	template<typename T> struct ReflectStatic<TemplatedClass<T>> {
 		static inline constexpr auto Properties = std::make_tuple(
-			make_static_field<T>("Property", offsetof(TemplatedClass<T>, Property), std::make_tuple("EditorOnly", "Public"))
+			make_static_field<T>("Property", offsetof(TemplatedClass<T>, Property), std::array<const char*, 2>{ "EditorOnly", "Public" })
 		);
 	};
 
@@ -32,9 +32,9 @@ namespace Reflect {
 
 	template<> struct ReflectStatic<Player> {
 		static inline constexpr auto Properties = std::make_tuple(
-			make_static_field<std::string>("Id", offsetof(Player, Id), std::make_tuple("EditorOnly", "Public")), 
-			make_static_field<int>("Friends", offsetof(Player, Friends), std::make_tuple("EditorOnly", "Public")), 
-			make_static_field<int>("TimeOnline", offsetof(Player, TimeOnline), std::make_tuple("Public"))
+			make_static_field<std::string>("Id", offsetof(Player, Id), std::array<const char*, 2>{ "EditorOnly", "Public" }), 
+			make_static_field<int>("Friends", offsetof(Player, Friends), std::array<const char*, 2>{ "EditorOnly", "Public" }), 
+			make_static_field<int>("TimeOnline", offsetof(Player, TimeOnline), std::array<const char*, 1>{ "Public" })
 		);
 	};
 

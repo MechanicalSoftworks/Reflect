@@ -3,6 +3,11 @@
 #include "Core/Core.h"
 #include "Core/Util.h"
 
+#include <array>
+#include <string_view>
+#include <tuple>
+#include <utility>
+
 namespace Reflect
 {
 	template<typename T> struct ReflectStatic;
@@ -42,22 +47,18 @@ namespace Reflect
 			return *reinterpret_cast<type_t*>(reinterpret_cast<char_t*>(&t) + Offset);
 		}
 
-		template<Util::StringLiteral flag, Util::StringLiteral... TFlags>
+		template<Util::StringLiteral... TFlags>
 		constexpr auto HasAnyFlag() const -> bool
 		{
-			if (Util::any_of(Attributes, [&](const auto& x) { return std::string_view(x) == std::string_view(flag.value); }))
+			for (const std::string_view x : Attributes)
 			{
-				return true;
+				if (((x == std::string_view(TFlags.value)) || ...))
+				{
+					return true;
+				}
 			}
 
-			if constexpr (sizeof...(TFlags))
-			{
-				return HasAnyFlag<TFlags...>();
-			}
-			else
-			{
-				return false;
-			}
+			return false;
 		}
 	};
 
@@ -69,49 +70,91 @@ namespace Reflect
 
 	namespace detail
 	{
-		template<typename T, int I, Util::StringLiteral... flags>
-		struct FilterProperties;
-
+		//
+		// The positions of the properties that have any of these flags.
+		// This is a list of numbers, so we don't need to instantiate a new tuple for every combination of class and flags.
+		//
 		template<typename T, Util::StringLiteral... flags>
-		struct FilterProperties<T, 0, flags...>
+		struct FilteredProperties
 		{
-			static constexpr auto call()
+			static inline constexpr size_t PropertyCount = std::tuple_size_v<std::remove_cvref_t<decltype(ReflectStatic<T>::Properties)>>;
+
+			static inline constexpr auto Matches = []<size_t... I>(std::index_sequence<I...>)
 			{
-				return std::make_tuple();
-			}
+				return std::array<bool, PropertyCount>{ std::get<I>(ReflectStatic<T>::Properties).template HasAnyFlag<flags...>()... };
+			}(std::make_index_sequence<PropertyCount>{});
+
+			static inline constexpr size_t Count = []
+			{
+				size_t count = 0;
+				for (const bool x : Matches)
+				{
+					count += x ? 1 : 0;
+				}
+				return count;
+			}();
+
+			// !!! These are in reverse order. Serialised data depends on that, so don't change it !!!
+			static inline constexpr auto Indices = []
+			{
+				std::array<size_t, Count> indices{};
+
+				size_t next = 0;
+				for (size_t i = PropertyCount; i-- > 0;)
+				{
+					if (Matches[i])
+					{
+						indices[next++] = i;
+					}
+				}
+
+				return indices;
+			}();
+
+			using Sequence = std::make_index_sequence<Count>;
+
+			template<size_t I>
+			static constexpr const auto& Get() { return std::get<Indices[I]>(ReflectStatic<T>::Properties); }
 		};
 
-		template<typename T, int I, Util::StringLiteral... flags>
-		struct FilterProperties
+		template<typename TProperties, size_t... I>
+		void ForEachFilteredProperty(auto& t, auto& fn, std::index_sequence<I...>)
 		{
-			static constexpr auto call()
-			{
-				constexpr auto properties = ReflectStatic<T>::Properties;
-				if constexpr (std::get<I - 1>(ReflectStatic<T>::Properties).template HasAnyFlag<flags...>())
-				{
-					return std::tuple_cat(
-						std::make_tuple(std::get<I - 1>(properties)),
-						FilterProperties<T, I - 1, flags...>::call()
-					);
-				}
-				else
-				{
-					return FilterProperties<T, I - 1, flags...>::call();
-				}
-			}
-		};
+			(fn(TProperties::template Get<I>(), TProperties::template Get<I>().Get(t)), ...);
+		}
+
+		template<typename TProperties, size_t... I>
+		void ForEachFilteredProperty(auto& fn, std::index_sequence<I...>)
+		{
+			(fn(TProperties::template Get<I>()), ...);
+		}
+
+		template<typename T, size_t... I>
+		void ForEachProperty(auto& t, auto& fn, std::index_sequence<I...>)
+		{
+			(fn(std::get<I>(ReflectStatic<T>::Properties), std::get<I>(ReflectStatic<T>::Properties).Get(t)), ...);
+		}
+
+		template<typename T, size_t... I>
+		void ForEachProperty(auto& fn, std::index_sequence<I...>)
+		{
+			(fn(std::get<I>(ReflectStatic<T>::Properties)), ...);
+		}
+
+		template<typename T>
+		using PropertySequence = std::make_index_sequence<std::tuple_size_v<std::remove_cvref_t<decltype(ReflectStatic<T>::Properties)>>>;
 	}
 
 	template<typename T, Util::StringLiteral... flags>
 		requires Reflected<std::decay_t<T>>
 	constexpr auto FilterProperties()
 	{
-		using TDecay = typename std::decay<T>::type;
+		using TProperties = detail::FilteredProperties<std::decay_t<T>, flags...>;
 
-		constexpr auto properties = ReflectStatic<TDecay>::Properties;
-
-		constexpr auto property_count = std::tuple_size<decltype(properties)>::value;
-		return detail::FilterProperties<TDecay, property_count, flags...>::call();
+		return []<size_t... I>(std::index_sequence<I...>)
+		{
+			return std::make_tuple(TProperties::template Get<I>()...);
+		}(typename TProperties::Sequence{});
 	}
 
 	//
@@ -122,13 +165,7 @@ namespace Reflect
 	{
 		using TDecay = typename std::decay<T>::type;
 
-		// https://stackoverflow.com/a/54053084
-		std::apply(
-			[&t, &fn](auto&&... args) {
-				((fn(args, args.Get(std::move(t))), ...));
-			},
-			ReflectStatic<TDecay>::Properties
-		);
+		detail::ForEachProperty<TDecay>(t, fn, detail::PropertySequence<TDecay>{});
 
 		if constexpr (!std::is_same_v<typename TDecay::SuperClass, IReflect>)
 		{
@@ -136,7 +173,7 @@ namespace Reflect
 			using TValue = std::remove_reference_t<T>;
 			using TSuper = Util::match_const<TValue, typename TDecay::SuperClass>::type;
 
-			ForEachProperty(static_cast<TSuper&>(t), std::move(fn));
+			ForEachProperty(static_cast<TSuper&>(t), fn);
 		}
 	}
 
@@ -148,21 +185,11 @@ namespace Reflect
 	{
 		using TDecay = typename std::decay<T>::type;
 
-		// https://stackoverflow.com/a/54053084
-		std::apply(
-			[&fn](auto&&... args) {
-				((fn(args), ...));
-			},
-			ReflectStatic<T>::Properties
-		);
+		detail::ForEachProperty<TDecay>(fn, detail::PropertySequence<TDecay>{});
 
 		if constexpr (!std::is_same_v<typename TDecay::SuperClass, IReflect>)
 		{
-			// This propgates constness from T to T::SuperClass;
-			using TValue = std::remove_reference_t<T>;
-			using TSuper = Util::match_const<TValue, typename TDecay::SuperClass>::type;
-
-			ForEachProperty<TSuper>(std::move(fn));
+			ForEachProperty<typename TDecay::SuperClass>(fn);
 		}
 	}
 
@@ -175,16 +202,9 @@ namespace Reflect
 	{
 		using T = decltype(t);
 		using TDecay = typename std::decay<T>::type;
+		using TProperties = detail::FilteredProperties<TDecay, flags...>;
 
-		constexpr auto properties = FilterProperties<T, flags...>();
-
-		// https://stackoverflow.com/a/54053084
-		std::apply(
-			[&t, &fn](auto&&... args) {
-				((fn(args, args.Get(std::move(t))), ...));
-			},
-			properties
-		);
+		detail::ForEachFilteredProperty<TProperties>(t, fn, typename TProperties::Sequence{});
 
 		if constexpr (!std::is_same_v<typename TDecay::SuperClass, IReflect>)
 		{
@@ -192,7 +212,7 @@ namespace Reflect
 			using TValue = std::remove_reference_t<T>;
 			using TSuper = Util::match_const<TValue, typename TDecay::SuperClass>::type;
 
-			ForEachProperty<flags...>(static_cast<TSuper&>(t), std::move(fn));
+			ForEachProperty<flags...>(static_cast<TSuper&>(t), fn);
 		}
 	}
 
@@ -203,24 +223,13 @@ namespace Reflect
 	void ForEachProperty(auto&& fn)
 	{
 		using TDecay = typename std::decay<T>::type;
+		using TProperties = detail::FilteredProperties<TDecay, flags...>;
 
-		constexpr auto properties = FilterProperties<T, flags...>();
-
-		// https://stackoverflow.com/a/54053084
-		std::apply(
-			[&fn](auto&&... args) {
-				((fn(args), ...));
-			},
-			properties
-		);
+		detail::ForEachFilteredProperty<TProperties>(fn, typename TProperties::Sequence{});
 
 		if constexpr (!std::is_same_v<typename TDecay::SuperClass, IReflect>)
 		{
-			// This propgates constness from T to T::SuperClass;
-			using TValue = std::remove_reference_t<T>;
-			using TSuper = Util::match_const<TValue, typename TDecay::SuperClass>::type;
-
-			ForEachProperty<TSuper, flags...>(std::move(fn));
+			ForEachProperty<typename TDecay::SuperClass, flags...>(fn);
 		}
 	}
 
@@ -261,27 +270,23 @@ namespace std
 		}
 
 		template<typename TObject, size_t I>
-		struct StaticFieldHasher
+		inline void hash_field(const TObject& obj, std::size_t& seed)
 		{
-			void operator()(const TObject& obj, std::size_t& seed)
+			constexpr const auto& field = std::get<I>(Reflect::ReflectStatic<TObject>::Properties);
+
+			if constexpr (!field.template HasAnyFlag<"NoHash">())
 			{
-				constexpr auto properties = Reflect::ReflectStatic<TObject>::Properties;
-
-				if constexpr (I < std::tuple_size_v<decltype(properties)>)
-				{
-					constexpr auto field = std::get<I>(properties);
-					
-					if constexpr (!field.template HasAnyFlag<"NoHash">())
-					{
-						std::hash<typename decltype(field)::Type> hasher;
-						const auto y = hasher(field.Get(obj));
-						seed = hash_combine(seed, y);
-					}
-
-					StaticFieldHasher<TObject, I + 1>{}(obj, seed);
-				}
+				std::hash<typename std::remove_cvref_t<decltype(field)>::Type> hasher;
+				const auto y = hasher(field.Get(obj));
+				seed = hash_combine(seed, y);
 			}
-		};
+		}
+
+		template<typename TObject, size_t... I>
+		inline void hash_fields(const TObject& obj, std::size_t& seed, std::index_sequence<I...>)
+		{
+			(hash_field<TObject, I>(obj, seed), ...);
+		}
 	}
 
 	template<Reflect::Reflected T>
@@ -291,7 +296,7 @@ namespace std
 		{
 			std::size_t x = 0;
 			
-			detail::StaticFieldHasher<T, 0>{}(v, x);
+			detail::hash_fields(v, x, Reflect::detail::PropertySequence<T>{});
 
 			using TDecay = typename std::decay_t<T>;
 			if constexpr (!std::is_same_v<typename TDecay::SuperClass, Reflect::IReflect>)

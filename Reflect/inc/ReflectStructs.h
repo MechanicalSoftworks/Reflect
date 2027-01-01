@@ -644,7 +644,7 @@ namespace Reflect
 #define REFLECT_CLASS(...)
 #define REFLECT_ENUM(...)
 
-// Defines the serialisation and hashing methods of a reflected class or struct.
+// Defines the static class, and the serialisation and hashing methods of a reflected class or struct.
 // Every one of them needs this in exactly one source file, otherwise it won't link. Eg:
 //
 //	// Object.hpp
@@ -654,7 +654,8 @@ namespace Reflect
 //	// Object.cxx
 //	REFLECT_DEFINITIONS(Object);
 //
-// These instantiate every serialiser for every property, so this saves every other file from compiling them.
+// These instantiate every serialiser for every property, and describe the class and all its properties.
+// So this saves every other file from compiling them.
 // Templates are the exception. They're defined in the class body, so they don't need this.
 #define REFLECT_DEFINITIONS(Class) REFLECT_DEFINITIONS_##Class static_assert(true)
 

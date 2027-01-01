@@ -27,6 +27,7 @@ namespace Reflect
 		void WriteFunctions(const ReflectContainerData& data, std::ostream& file, const std::string& currentFileId, const CodeGenerateAddtionalOptions& addtionalOptions);
 		void WriteDefinitions(const ReflectContainerData& data, std::ostream& file);
 
+		void WriteClassInitialiser(const ReflectContainerData& data, std::ostream& file);
 		std::string CreateMemberInitializerList(const ReflectContainerData& data);
 		std::string CreateFunctionInitializerList(const ReflectContainerData& data);
 		std::string CreateInterfaceList(const ReflectContainerData& data);

@@ -2,6 +2,7 @@
 
 #include "Compiler.h"
 #include "Util.h"
+#include <initializer_list>
 #include <string>
 #include <vector>
 
@@ -50,12 +51,8 @@ namespace Reflect
 
 	struct REFLECT_DLL EnumConstant
 	{
-		constexpr EnumConstant(const char* name, int64_t value, const char* label, const std::vector<std::string>& flags)
-			: Name(name)
-			, Value(value)
-			, DisplayLabel(label)
-			, Flags(flags)
-		{}
+		// These are constructed in every file that includes the enum, so keep the constructor in a source file.
+		EnumConstant(const char* name, int64_t value, const char* label, std::initializer_list<const char*> flags);
 
 		bool ContainsProperty(std::span<std::string_view> flags) const
 		{
@@ -105,16 +102,9 @@ namespace Reflect
 		using LoadFuncType	= ConstantType(*)(const void*);
 		using StoreFuncType	= void(*)(void*, ConstantType);
 
-		Enum(std::string_view name, const std::string& value_type_name, std::vector<std::string>&& strProperties, std::vector<Reflect::EnumConstant>&& values, const LoadFuncType& load, const StoreFuncType& store)
-			: Name(name)
-			, ValueTypeName(value_type_name)
-			, StrProperties(std::move(strProperties))
-			, Values(std::move(values))
-			, StringToConstant(BuildStringToConstant(Values))
-			, ValueToConstant(BuildValueToConstant(Values))
-			, Load(load)
-			, Store(store)
-		{}
+		// These are constructed in every file that includes the enum, so keep the constructor and destructor in a source file.
+		Enum(std::string_view name, std::string_view value_type_name, std::initializer_list<const char*> strProperties, std::initializer_list<Reflect::EnumConstant> values, LoadFuncType load, StoreFuncType store);
+		~Enum();
 
 		bool ContainsProperty(std::span<std::string_view> flags) const
 		{
@@ -202,29 +192,8 @@ namespace Reflect
 		const LoadFuncType		Load;
 		const StoreFuncType		Store;
 
-		static StringToConstantContainerType BuildStringToConstant(const ValuesContainerType& values)
-		{
-			StringToConstantContainerType lut;
-
-			for (auto it = values.cbegin(); it != values.cend(); ++it)
-			{
-				lut.try_emplace(it->Name, it);
-			}
-
-			return lut;
-		}
-
-		static ValueToConstantContainerType BuildValueToConstant(const ValuesContainerType& values)
-		{
-			ValueToConstantContainerType lut;
-
-			for (auto it = values.cbegin(); it != values.cend(); ++it)
-			{
-				lut.try_emplace(it->Value, it);
-			}
-
-			return lut;
-		}
+		static StringToConstantContainerType BuildStringToConstant(const ValuesContainerType& values);
+		static ValueToConstantContainerType BuildValueToConstant(const ValuesContainerType& values);
 	};
 
 	// This is for the benefit of 'CreateReflectMemberProp' who needs to determine whether something is an enum or a class.
